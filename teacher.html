@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>導師後台｜十十乘法練習站</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>.tform{display:grid;grid-template-columns:90px 1fr 1fr 1fr auto;gap:10px;align-items:end}.tform .go{width:auto;margin:0;padding:10px 18px;font-size:16px;letter-spacing:.02em}@media (max-width:720px){.tform{grid-template-columns:1fr 1fr}.tform .go{grid-column:1 / -1}}.pwdedit{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pwdedit input{font:inherit;font-size:15px;padding:5px 10px;border:2px solid var(--line);border-radius:10px;background:var(--key);color:var(--ink);width:160px}</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="top">
+    <a class="back" href="./">← 回首頁</a>
+    <div class="who" id="who" hidden><span id="whoText"></span><button class="small" id="btnLogout" type="button">登出</button></div>
+  </header>
+
+  <!-- 登入 -->
+  <section class="card" id="login">
+    <h1 style="margin:0 0 12px;font-size:24px;font-weight:900" id="loginTitle">導師後台</h1>
+    <div style="display:grid;gap:12px">
+      <label class="field">帳號<input id="acc" autocomplete="username" autocapitalize="off"></label>
+      <label class="field">密碼<input id="pwd" type="password" autocomplete="current-password"></label>
+    </div>
+    <button class="go alt" id="btnLogin" type="button">登入</button>
+    <p class="msg" id="loginMsg" aria-live="polite"></p>
+    <p style="font-size:14px;color:var(--muted);margin:4px 0 0" id="loginHint"></p>
+  </section>
+
+  <!-- 後台 -->
+  <div id="dash" hidden style="display:grid;gap:16px">
+    <div class="top">
+      <h1 id="dashTitle"></h1>
+      <label class="field" id="clsPick" hidden style="min-width:160px">查看班級<select id="clsSel"></select></label>
+    </div>
+    <div class="banner" id="pwdBanner" hidden>你還在使用預設密碼，任何人都能猜到。請先設定一組新密碼，設定好就能看全班資料。</div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+
+    <!-- 全班狀況 -->
+    <section class="card" id="pane-overview">
+      <div class="stats" id="ovStats"></div>
+      <div class="row" style="margin:0 0 8px">
+        <span style="font-size:13px;color:var(--muted)">排序：</span>
+        <button class="small on" id="sortSeat" type="button">座號</button>
+        <button class="small" id="sortRate" type="button">正確率低→高</button>
+        <button class="small" id="sortIdle" type="button">練習次數少→多</button>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th class="n">座號</th><th>姓名</th><th class="n">練習</th><th class="n">挑戰</th><th class="n">正確率</th><th>最佳挑戰</th><th>常錯題</th><th>最近</th><th>加強</th></tr></thead>
+        <tbody id="ovRows"></tbody>
+      </table></div>
+      <p style="font-size:13px;color:var(--muted);margin:10px 0 0" id="ovNote"></p>
+    </section>
+
+    <!-- 錯題統計 -->
+    <section class="card" id="pane-wrong" hidden>
+      <p class="label">全班錯題熱點（顏色越深，錯越多次）</p>
+      <div class="scroll"><div class="heat" id="heat"></div></div>
+      <p class="label" style="margin-top:18px">錯最多的 10 題</p>
+      <div class="scroll"><table>
+        <thead><tr><th>題目</th><th class="n">答錯次數</th><th class="n">人數</th><th>答錯的學生</th></tr></thead>
+        <tbody id="topRows"></tbody>
+      </table></div>
+    </section>
+
+    <!-- 作答紀錄 -->
+    <section class="card" id="pane-records" hidden>
+      <div class="row" style="margin:0 0 10px">
+        <label class="field" style="min-width:200px">學生<select id="recFilter"></select></label>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>時間</th><th class="n">座號</th><th>姓名</th><th>類型</th><th class="n">題數</th><th class="n">答對</th><th class="n">用時</th><th>錯題</th></tr></thead>
+        <tbody id="recRows"></tbody>
+      </table></div>
+    </section>
+
+    <!-- 學生名單（導師自建） -->
+    <section class="card" id="pane-roster" hidden>
+      <p class="label">新增學生</p>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 8px">只要加入需要練習的學生就好。加入後，學生在練習站選班級、輸入座號就能登入，練習紀錄會出現在「全班狀況」和「作答紀錄」。</p>
+      <div class="row" style="margin:0;align-items:flex-end">
+        <label class="field" style="width:100px">座號<input id="sSeat" type="number" inputmode="numeric" min="1" max="60"></label>
+        <label class="field" style="flex:1;min-width:150px">姓名<input id="sName" maxlength="20"></label>
+        <button class="go alt" id="btnAddStu" type="button" style="width:auto;margin:0;padding:10px 20px;font-size:17px">加入</button>
+      </div>
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer;font-size:14px;color:var(--teal);font-weight:700">一次加入多位學生</summary>
+        <p style="font-size:13px;color:var(--muted);margin:8px 0">一行一位：座號、姓名（可以從 Excel 複製兩欄貼上）。同一個座號會更新成新的姓名。</p>
+        <textarea id="sBulk" style="min-height:120px" placeholder="3 陳小明&#10;7 林小華&#10;12 張家豪"></textarea>
+        <button class="go" id="btnBulkStu" type="button" style="font-size:17px">全部加入</button>
+      </details>
+      <p class="msg" id="stuMsg"></p>
+      <p class="label" style="margin-top:12px">目前名單 <span id="stuCount"></span></p>
+      <div class="scroll"><table>
+        <thead><tr><th class="n">座號</th><th>姓名</th><th>加強</th><th class="n">7 天練習</th><th></th></tr></thead>
+        <tbody id="stuRows"></tbody>
+      </table></div>
+    </section>
+
+    <!-- 修改密碼 -->
+    <section class="card" id="pane-password" hidden>
+      <p style="font-size:14px;color:var(--muted);margin:0 0 12px" id="pwdHint" hidden>預設密碼就是你的帳號（例如 dcps201）。</p>
+      <div style="display:grid;gap:12px;max-width:360px">
+        <label class="field">目前密碼<input id="pOld" type="password" autocomplete="current-password"></label>
+        <label class="field">新密碼（至少 6 個字元）<input id="pNew" type="password" autocomplete="new-password"></label>
+        <label class="field">再輸入一次新密碼<input id="pNew2" type="password" autocomplete="new-password"></label>
+      </div>
+      <button class="go alt" id="btnPwd" type="button" style="max-width:360px">更新密碼</button>
+      <p class="msg" id="pwdMsg"></p>
+    </section>
+
+    <!-- 名單管理（最高權限帳號才看得到） -->
+    <section class="card" id="pane-admin" hidden>
+      <p class="label">匯入師生名單</p>
+      <p style="font-size:14px;color:var(--muted);margin:0 0 8px">從 Excel 或試算表複製三欄貼上：班級、座號、姓名。導師那一行的座號寫「導師」。匯入的班級會整班換成新名單（已設定的加強學生會保留），沒出現的班級不受影響。</p>
+      <div class="row" style="margin:0 0 10px">
+        <button class="small" id="btnTemplate" type="button">⬇ 下載名單範本</button>
+        <label class="small on" for="xlsFile" style="cursor:pointer">選擇 Excel 檔（.xlsx / .xls / .csv）</label>
+        <input type="file" id="xlsFile" accept=".xlsx,.xls,.csv" hidden>
+        <span id="xlsName" style="font-size:14px;color:var(--muted)"></span>
+      </div>
+      <p id="tplBox" hidden style="font-size:13px;color:var(--muted);margin:0 0 8px">如果沒有開始下載，<a id="tplLink" href="#" target="_blank" rel="noopener">按這裡從 Google 雲端下載範本</a>。</p>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 8px">建議使用匯入範本：「學生名單」工作表填 <b>班級、座號、姓名</b>，「導師名單」工作表填 <b>班級、導師姓名</b>。只填其中一張也可以。讀進來的名單會先顯示在下面，確認後再按「匯入名單」。</p>
+      <textarea id="roster" placeholder="201 導師 王美玲&#10;201 1 陳小明&#10;201 2 林小華&#10;202 導師 李志強&#10;202 1 張家豪"></textarea>
+      <button class="go" id="btnImport" type="button">匯入名單</button>
+      <p class="msg" id="importMsg"></p>
+
+      <p class="label" style="margin-top:20px">教師帳號</p>
+      <div class="tform">
+        <label class="field">班級<input id="tCls" inputmode="numeric" maxlength="3" placeholder="201" autocomplete="off"></label>
+        <label class="field">教師姓名<input id="tName" maxlength="20" autocomplete="off"></label>
+        <label class="field">帳號（選填）<input id="tAcc" maxlength="30" placeholder="dcps＋班級" autocapitalize="off" autocomplete="off"></label>
+        <label class="field">密碼（選填）<input id="tPwd" maxlength="50" placeholder="至少 6 個字元" autocomplete="new-password"></label>
+        <button class="go alt" id="btnAddTeacher" type="button">新增／更新</button>
+      </div>
+      <p class="msg" id="tMsg"></p>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 10px">帳號留白會用 dcps＋班級，例如 dcps201；也可以自訂帳號，例如科任老師用 wang01。密碼留白時，dcps 帳號的密碼和帳號相同（老師第一次登入時必須先改密碼）；自訂帳號一定要設密碼。輸入已有的帳號會更新班級和姓名，有填密碼才會改密碼。</p>
+      <div class="scroll"><table>
+        <thead><tr><th>帳號</th><th>班級</th><th>姓名</th><th>密碼</th><th></th></tr></thead>
+        <tbody id="teaRows"><tr><td colspan="5" class="spin">讀取中…</td></tr></tbody>
+      </table></div>
+
+      <p class="label" style="margin-top:20px">各班概況</p>
+      <div class="scroll"><table>
+        <thead><tr><th>班級</th><th>導師</th><th class="n">學生</th><th class="n">加強</th><th class="n">7 天紀錄</th><th>密碼</th><th></th></tr></thead>
+        <tbody id="admRows"></tbody>
+      </table></div>
+      <div class="row" style="margin-top:14px">
+        <button class="small" id="btnClean" type="button">立即清除 7 天前的紀錄</button>
+        <span class="msg ok" id="cleanMsg" style="margin:0"></span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+let token = null, user = null, report = null, sortBy = 'seat', curCls = null, overview = [];
+
+/* ── 登入 ── */
+$('btnLogin').onclick = () => {
+  $('loginMsg').textContent = '';
+  const a = $('acc').value.trim(), p = $('pwd').value;
+  if (!a || !p){ $('loginMsg').textContent = '請輸入帳號和密碼'; return; }
+  $('btnLogin').disabled = true;
+  call('teacherLogin', a, p).then(r => {
+    token = r.token; user = r.user;
+    sess.set('mt_tok', token); sess.set('mt_user', JSON.stringify(user));
+    $('pwd').value = '';
+    enterDash();
+  }).catch(e => { $('loginMsg').textContent = e.message; })
+    .finally(() => { $('btnLogin').disabled = false; });
+};
+$('pwd').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+$('btnLogout').onclick = () => {
+  if (token) call('logout', token).catch(() => {});
+  token = user = report = null; sess.set('mt_tok', null); sess.set('mt_user', null);
+  $('dash').hidden = true; $('who').hidden = true; $('login').hidden = false;
+  $('wrap').classList.remove('wide');
+};
+function handleErr(e, el){
+  if (/登入已逾時/.test(e.message)){ $('btnLogout').click(); $('loginMsg').textContent = e.message; return; }
+  if (/請先修改預設密碼/.test(e.message) && user){ user.mustChange = true; sess.set('mt_user', JSON.stringify(user)); enterDash(); return; }
+  if (el) { el.className = 'msg'; el.textContent = e.message; }
+}
+
+/* ── 後台 ── */
+const TABS = [['overview', '全班狀況'], ['wrong', '錯題統計'], ['records', '作答紀錄'], ['roster', '學生名單'], ['password', '修改密碼']];
+function enterDash(){
+  $('login').hidden = true; $('dash').hidden = false; $('who').hidden = false;
+  $('wrap').classList.add('wide');
+  $('whoText').innerHTML = user.role === 'admin' ? `<b>${esc(user.acc)}</b>` : `<b>${esc(user.acc)}</b>${user.name ? ' ' + esc(user.name) + ' 老師' : ''}`;
+  $('pwdBanner').hidden = !user.mustChange;
+  $('pwdHint').hidden = !user.mustChange;
+  // 還在用預設密碼：只開「修改密碼」，改好才看得到學生資料
+  if (user.mustChange){
+    $('clsPick').hidden = true;
+    $('dashTitle').textContent = '請先設定新密碼';
+    $('tabs').innerHTML = '<button class="tab" role="tab" type="button" id="tab-password" aria-selected="true">修改密碼</button>';
+    showTab('password');
+    $('pOld').focus();
+    return;
+  }
+  const tabs = TABS.concat(user.role === 'admin' ? [['admin', '名單管理']] : []);
+  $('tabs').innerHTML = tabs.map(([k, l], i) => `<button class="tab" role="tab" type="button" id="tab-${k}" aria-selected="${i === 0}">${l}</button>`).join('');
+  tabs.forEach(([k]) => { $('tab-' + k).onclick = () => showTab(k); });
+  showTab('overview');
+  if (user.role === 'admin'){
+    $('clsPick').hidden = false;
+    loadOverview().then(() => {
+      const first = overview.find(o => o.cls[0] === '2') || overview[0];
+      if (first){ $('clsSel').value = first.cls; loadReport(first.cls); }
+      else { $('dashTitle').textContent = '還沒有名單'; showTab('admin'); }
+    });
+  } else {
+    $('clsPick').hidden = true;
+    loadReport(user.cls);
+  }
+}
+function showTab(k){
+  ['overview', 'wrong', 'records', 'roster', 'password', 'admin'].forEach(t => {
+    const p = $('pane-' + t); if (p) p.hidden = t !== k;
+    const b = $('tab-' + t); if (b) b.setAttribute('aria-selected', t === k);
+  });
+}
+$('clsSel').onchange = () => loadReport($('clsSel').value);
+
+function loadReport(cls){
+  curCls = cls;
+  $('dashTitle').textContent = clsName(cls) + ' 載入中…';
+  $('ovRows').innerHTML = '<tr><td colspan="9" class="spin">讀取資料中…</td></tr>';
+  return call('getClassReport', token, cls).then(r => {
+    report = r;
+    $('dashTitle').textContent = clsName(r.cls) + (r.teacherName ? `（${r.teacherName} 老師）` : '');
+    renderOverview(); renderWrong(); renderRecords(); renderRoster();
+  }).catch(e => { handleErr(e); if (!user || !user.mustChange) $('dashTitle').textContent = e.message; });
+}
+
+/* 全班狀況 */
+function rateOf(s){ return s.q ? s.right / s.q : null; }
+function renderOverview(){
+  const st = report.students;
+  const active = st.filter(s => s.p + s.c > 0);
+  const totQ = st.reduce((a, s) => a + s.q, 0), totR = st.reduce((a, s) => a + s.right, 0);
+  const stats = [
+    [st.filter(s => !s.free).length, '名單學生'],
+    [active.length, '7 天內有練習'],
+    [st.reduce((a, s) => a + s.p, 0), '練習次數'],
+    [st.reduce((a, s) => a + s.c, 0), '挑戰次數'],
+    [totQ ? Math.round(totR / totQ * 100) + '%' : '—', '全班正確率'],
+    [st.filter(s => s.focus).length, '加強學生'],
+  ];
+  $('ovStats').innerHTML = stats.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  const list = st.slice();
+  if (sortBy === 'rate') list.sort((a, b) => (rateOf(a) == null ? 2 : rateOf(a)) - (rateOf(b) == null ? 2 : rateOf(b)));
+  if (sortBy === 'idle') list.sort((a, b) => (a.p + a.c) - (b.p + b.c) || a.seat - b.seat);
+  if (!list.length){ $('ovRows').innerHTML = '<tr><td colspan="9" class="spin">這個班級還沒有學生。請到「學生名單」分頁加入需要練習的學生。</td></tr>'; return; }
+  $('ovRows').innerHTML = list.map(s => {
+    const r = rateOf(s);
+    const best = s.best ? `${s.best.total} 題・對 ${s.best.right}・${fmtSec(s.best.sec)}` : '—';
+    const tw = topWrong(s.wrong, 3).map(([k, n]) => `${esc(k)}<small style="color:var(--muted)">×${n}</small>`).join(' ') || '—';
+    const last = s.last ? fmtTime(s.last) : '<span class="pill idle">7 天未練習</span>';
+    const freeTag = s.free ? '<span class="pill idle" title="不在名單上，學生自己輸入的姓名">自填</span> ' : '';
+    const fc = s.focus ? `<span class="pill warn">加強${s.focusTables.length ? ' ' + s.focusTables.join('、') : ''}</span> ` : '';
+    return `<tr class="${s.focus ? 'focus' : ''}" ${s.free ? '' : `id="row-${s.seat}"`}>
+      <td class="n">${s.seat}</td><td>${esc(s.name)}</td><td class="n">${s.p}</td><td class="n">${s.c}</td>
+      <td class="n">${r == null ? '—' : Math.round(r * 100) + '%'}</td><td style="white-space:nowrap">${best}</td>
+      <td style="font-family:var(--num)">${tw}</td><td style="white-space:nowrap">${last}</td>
+      <td>${s.free ? freeTag : fc + `<button class="small" type="button" data-seat="${s.seat}">設定</button>`}</td></tr>`;
+  }).join('');
+  $('ovRows').querySelectorAll('button[data-seat]').forEach(b => b.onclick = () => openEditor(+b.dataset.seat));
+  $('ovNote').textContent = `資料只保留最近 ${report.keepDays} 天。正確率＝這 7 天所有作答的答對比例。標示「自填」的是不在名單上、自己輸入班級座號姓名的學生，要設定加強請先到「學生名單」加入。`;
+}
+['Seat', 'Rate', 'Idle'].forEach(k => {
+  $('sort' + k).onclick = () => {
+    sortBy = k.toLowerCase();
+    ['Seat', 'Rate', 'Idle'].forEach(x => $('sort' + x).classList.toggle('on', x === k));
+    renderOverview();
+  };
+});
+
+function openEditor(seat){
+  const old = document.getElementById('editor-row'); if (old) old.remove();
+  const s = report.students.find(x => x.seat === seat && !x.free);
+  let focus = s.focus, tables = new Set(s.focusTables);
+  const tr = document.createElement('tr'); tr.id = 'editor-row';
+  tr.innerHTML = `<td colspan="9"><div class="editor">
+    <div class="row" style="margin:0"><b>${s.seat} 號 ${esc(s.name)}</b>
+      <button class="small" type="button" id="edFocus"></button></div>
+    <div style="font-size:13px;color:var(--muted)">要加強的乘數（不選＝全部都要多練）</div>
+    <div class="tables" id="edTables"></div>
+    <div class="row" style="margin:0"><button class="small on" type="button" id="edSave">儲存</button><button class="small" type="button" id="edCancel">取消</button><span class="msg" id="edMsg" style="margin:0"></span></div>
+  </div></td>`;
+  $('row-' + seat).after(tr);
+  const drawEd = () => {
+    $('edFocus').textContent = focus ? '✓ 列為加強學生' : '列為加強學生';
+    $('edFocus').classList.toggle('on', focus);
+    $('edTables').innerHTML = '';
+    for (let n = 1; n <= 10; n++){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip sm'; b.textContent = n;
+      b.setAttribute('aria-pressed', tables.has(n));
+      b.onclick = () => { tables.has(n) ? tables.delete(n) : tables.add(n); if (tables.size) focus = true; drawEd(); };
+      $('edTables').appendChild(b);
+    }
+  };
+  drawEd();
+  $('edFocus').onclick = () => { focus = !focus; drawEd(); };
+  $('edCancel').onclick = () => tr.remove();
+  $('edSave').onclick = () => {
+    $('edSave').disabled = true; $('edMsg').className = 'msg ok'; $('edMsg').textContent = '儲存中…';
+    call('setFocus', token, report.cls, seat, focus, [...tables]).then(r => {
+      s.focus = r.focus; s.focusTables = r.focusTables; renderOverview();
+    }).catch(e => { handleErr(e, $('edMsg')); $('edSave').disabled = false; });
+  };
+}
+
+/* 錯題統計 */
+function renderWrong(){
+  const heat = report.heat || {};
+  const max = Math.max(1, ...Object.values(heat));
+  let h = '<div class="h">×</div>';
+  for (let b = 1; b <= 10; b++) h += `<div class="h">${b}</div>`;
+  for (let a = 1; a <= 10; a++){
+    h += `<div class="h">${a}</div>`;
+    for (let b = 1; b <= 10; b++){
+      const n = heat[a + '×' + b] || 0;
+      if (!n){ h += `<div title="${a}×${b}">${a * b}</div>`; continue; }
+      const pct = Math.round(18 + n / max * 72);
+      const ink = pct > 55 ? 'var(--surface)' : 'var(--ink)';
+      h += `<div title="${a}×${b}=${a * b}，答錯 ${n} 次" style="background:color-mix(in srgb,var(--bad) ${pct}%,var(--key));color:${ink}">${a * b}<small>${n}</small></div>`;
+    }
+  }
+  $('heat').innerHTML = h;
+  const who = {};
+  report.students.forEach(s => Object.keys(s.wrong).forEach(k => { (who[k] = who[k] || []).push(s.seat + ' ' + s.name); }));
+  const top = topWrong(heat, 10);
+  $('topRows').innerHTML = top.length ? top.map(([k, n]) => {
+    const [a, b] = k.split('×').map(Number);
+    const ws = who[k] || [];
+    return `<tr><td style="font-family:var(--num);font-size:16px;white-space:nowrap">${a} × ${b} = ${a * b}</td><td class="n">${n}</td><td class="n">${ws.length}</td><td>${ws.map(esc).join('、')}</td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="spin">這 7 天還沒有錯題紀錄。</td></tr>';
+}
+
+/* 作答紀錄 */
+function renderRecords(){
+  const sel = $('recFilter'), keep = sel.value;
+  sel.innerHTML = '<option value="">全班</option>' + report.students.map(s => `<option value="${s.seat}">${s.seat} 號 ${esc(s.name)}</option>`).join('');
+  if (keep && report.students.some(s => String(s.seat) === keep)) sel.value = keep;
+  const f = sel.value;
+  const rows = report.recent.filter(r => !f || String(r.seat) === f);
+  $('recRows').innerHTML = rows.length ? rows.map(r => `<tr>
+    <td style="white-space:nowrap">${fmtTime(r.t)}</td><td class="n">${r.seat}</td><td>${esc(r.name)}</td>
+    <td>${r.type === '挑戰' ? '<span class="pill warn">挑戰</span>' : '<span class="pill ok">練習</span>'}</td>
+    <td class="n">${r.total}</td><td class="n">${r.right}</td><td class="n">${fmtSec(r.sec)}</td>
+    <td style="font-family:var(--num)">${esc(r.wrongs) || '—'}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="spin">沒有紀錄。</td></tr>';
+}
+$('recFilter').onchange = renderRecords;
+
+/* 學生名單（導師自建） */
+function renderRoster(){
+  const st = report.students.filter(x => !x.free);
+  $('stuCount').textContent = `（${st.length} 人）`;
+  $('stuRows').innerHTML = st.length ? st.map(s => `<tr>
+    <td class="n">${s.seat}</td><td>${esc(s.name)}</td>
+    <td>${s.focus ? '<span class="pill warn">加強</span>' : ''}</td><td class="n">${s.p + s.c}</td>
+    <td style="text-align:right"><button class="small danger" type="button" data-del="${s.seat}">移除</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="spin">還沒有學生。用上面的表單加入需要練習的學生。</td></tr>';
+  $('stuRows').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = '再按一次確定'; setTimeout(() => { b.dataset.armed = ''; b.textContent = '移除'; }, 3000); return; }
+    b.disabled = true;
+    call('deleteStudent', token, report.cls, +b.dataset.del).then(() => {
+      $('stuMsg').className = 'msg ok'; $('stuMsg').textContent = `已移除 ${b.dataset.del} 號。`;
+      return loadReport(report.cls);
+    }).catch(e => { handleErr(e, $('stuMsg')); b.disabled = false; });
+  });
+}
+function addStudents(list, btn, done){
+  const m = $('stuMsg');
+  if (!list.length){ m.className = 'msg'; m.textContent = '沒有讀到學生，請確認座號和姓名'; return; }
+  btn.disabled = true; m.className = 'msg ok'; m.textContent = '儲存中…';
+  call('saveStudents', token, report.cls, list).then(r => {
+    m.className = 'msg ok';
+    m.textContent = `已加入 ${r.added} 位` + (r.updated ? `、更新 ${r.updated} 位的姓名` : '') + '。';
+    done();
+    if (user.role === 'admin') loadOverview();
+    return loadReport(report.cls).then(() => showTab('roster'));
+  }).catch(e => handleErr(e, m)).finally(() => { btn.disabled = false; });
+}
+$('btnAddStu').onclick = () => {
+  const seat = parseInt($('sSeat').value, 10), name = $('sName').value.trim();
+  if (!(seat >= 1 && seat <= 60)){ $('stuMsg').className = 'msg'; $('stuMsg').textContent = '座號請輸入 1–60'; return; }
+  if (!name){ $('stuMsg').className = 'msg'; $('stuMsg').textContent = '請輸入姓名'; return; }
+  addStudents([{ seat, name }], $('btnAddStu'), () => { $('sSeat').value = ''; $('sName').value = ''; $('sSeat').focus(); });
+};
+$('sName').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnAddStu').click(); });
+$('btnBulkStu').onclick = () => {
+  const list = [];
+  $('sBulk').value.split(/\r?\n/).forEach(line => {
+    const c = line.trim().split(/\t|,|，|\s+/).filter(Boolean);
+    if (c.length < 2) return;
+    const seat = parseInt(c[0].replace(/\D/g, ''), 10);
+    if (seat >= 1 && seat <= 60) list.push({ seat, name: c.slice(1).join(' ') });
+  });
+  addStudents(list, $('btnBulkStu'), () => { $('sBulk').value = ''; });
+};
+
+/* 修改密碼 */
+$('btnPwd').onclick = () => {
+  const o = $('pOld').value, n = $('pNew').value, n2 = $('pNew2').value, m = $('pwdMsg');
+  m.className = 'msg';
+  if (n.length < 6){ m.textContent = '新密碼至少要 6 個字元'; return; }
+  if (n !== n2){ m.textContent = '兩次輸入的新密碼不一樣'; return; }
+  $('btnPwd').disabled = true;
+  call('changePassword', token, o, n).then(() => {
+    $('pOld').value = $('pNew').value = $('pNew2').value = '';
+    const wasDefault = user.mustChange;
+    user.mustChange = false; sess.set('mt_user', JSON.stringify(user));
+    if (wasDefault) enterDash();
+    m.className = 'msg ok'; m.textContent = '密碼已更新，下次請用新密碼登入。';
+  }).catch(e => handleErr(e, m)).finally(() => { $('btnPwd').disabled = false; });
+};
+
+/* 名單管理 */
+function loadOverview(){
+  return call('adminOverview', token).then(list => {
+    overview = list;
+    const cur = $('clsSel').value || curCls;
+    $('clsSel').innerHTML = list.map(o => `<option value="${o.cls}">${clsName(o.cls)}</option>`).join('');
+    if (cur && list.some(o => o.cls === cur)) $('clsSel').value = cur;
+    $('admRows').innerHTML = list.length ? list.map(o => `<tr>
+      <td style="white-space:nowrap">${clsName(o.cls)}<br><small style="color:var(--muted)">dcps${o.cls}</small></td>
+      <td>${esc(o.teacher) || '—'}</td><td class="n">${o.students}</td><td class="n">${o.focus}</td><td class="n">${o.records}</td>
+      <td>${o.pwdChanged ? '<span class="pill ok">已修改</span>' : '<span class="pill warn">預設</span>'}</td>
+      <td style="white-space:nowrap"><button class="small" type="button" data-view="${o.cls}">查看</button>
+      ${o.pwdChanged ? `<button class="small danger" type="button" data-reset="${o.cls}">恢復預設密碼</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="spin">還沒有任何班級，請先匯入名單。</td></tr>';
+    $('admRows').querySelectorAll('[data-view]').forEach(b => b.onclick = () => { $('clsSel').value = b.dataset.view; loadReport(b.dataset.view); showTab('overview'); });
+    $('admRows').querySelectorAll('[data-reset]').forEach(b => b.onclick = () => {
+      if (b.dataset.armed !== '1'){ b.dataset.armed = '1'; b.textContent = '再按一次確定'; setTimeout(() => { b.dataset.armed = ''; b.textContent = '恢復預設密碼'; }, 3000); return; }
+      b.disabled = true;
+      call('resetTeacherPassword', token, b.dataset.reset).then(loadOverview).catch(e => handleErr(e, $('importMsg')));
+    });
+    loadTeachers();
+  }).catch(e => handleErr(e, $('importMsg')));
+}
+
+/* Excel 匯入：讀檔 → 轉成「班級 座號 姓名」放進文字框預覽 */
+const CNV = {'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+function cnToNum(t){
+  t = String(t).trim(); if (/^\d+$/.test(t)) return +t;
+  if (t === '十') return 10;
+  if (t[0] === '十') return 10 + (CNV[t[1]] || 0);
+  const i = t.indexOf('十');
+  if (i > 0) return (CNV[t[0]] || 0) * 10 + (t[i + 1] ? (CNV[t[i + 1]] || 0) : 0);
+  return CNV[t] != null ? CNV[t] : NaN;
+}
+function normCls(v, cls2){
+  const s = String(v == null ? '' : v).trim();
+  if (cls2 != null && String(cls2).trim() !== ''){ // 年級、班 分兩欄
+    const g = cnToNum(s.replace(/年級?/, '')), c = cnToNum(String(cls2).replace(/班/, ''));
+    return (g >= 1 && g <= 6 && c >= 1 && c <= 99) ? g + String(c).padStart(2, '0') : '';
+  }
+  if (/^[1-6]\d{2}$/.test(s)) return s;
+  const m = s.match(/^([一二三四五六1-6])\s*年\s*([一二三四五六七八九十\d]+)\s*班?$/);
+  if (m){ const g = cnToNum(m[1]), c = cnToNum(m[2]); if (c >= 1 && c <= 99) return g + String(c).padStart(2, '0'); }
+  const d = s.replace(/\D/g, '');
+  return /^[1-6]\d{2}$/.test(d) ? d : '';
+}
+function isTeacherSheet(name, rows){
+  if (/導師|老師|教師/.test(name)) return true;
+  const head = (rows[0] || []).map(x => String(x).replace(/\s/g, ''));
+  return head.some(h => /導師|老師/.test(h)) && !head.some(h => /座號|座次/.test(h));
+}
+function teacherRows(rows){
+  const head = (rows[0] || []).map(x => String(x).replace(/\s/g, ''));
+  let iC = head.findIndex(h => /^(班級|班別|班)$/.test(h)), iG = head.findIndex(h => /^年級$/.test(h)), iN = head.findIndex(h => /導師|老師|姓名/.test(h));
+  let body = rows.slice(1);
+  if (iN < 0 || (iC < 0 && iG < 0)){ iG = -1; iC = 0; iN = 1; body = rows; }
+  const map = {}, bad = [];
+  body.forEach((r, k) => {
+    if (!r.some(x => String(x).trim() !== '')) return;
+    const cls = iG >= 0 ? normCls(r[iG], r[iC]) : normCls(r[iC]);
+    const name = String(r[iN] == null ? '' : r[iN]).trim();
+    if (!cls || !name){ bad.push(k + (body === rows ? 1 : 2)); return; }
+    map[cls] = name;
+  });
+  return { map, bad };
+}
+function workbookToRoster(wb){
+  let stuLines = [], teachers = {}, bad = [];
+  wb.SheetNames.forEach(sn => {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: false });
+    if (!rows.some(r => r.some(x => String(x).trim() !== ''))) return;
+    if (/說明/.test(sn)) return;
+    if (isTeacherSheet(sn, rows)){
+      const t = teacherRows(rows);
+      Object.assign(teachers, t.map);
+      bad = bad.concat(t.bad.map(n => `${sn}第${n}列`));
+    } else {
+      let r; try { r = rowsToRoster(rows); } catch (e) { return; }
+      r.text.split('\n').filter(Boolean).forEach(l => {
+        const c = l.split('\t');
+        if (c[1] === '導師') teachers[c[0]] = c[2]; else stuLines.push(l);
+      });
+      bad = bad.concat(r.bad.map(n => `${sn}第${n}列`));
+    }
+  });
+  const tLines = Object.keys(teachers).sort().map(c => `${c}\t導師\t${teachers[c]}`);
+  return { text: tLines.concat(stuLines).join('\n'), count: stuLines.length, classes: new Set(stuLines.map(l => l.slice(0, 3))).size, teachers: tLines.length, bad };
+}
+function rowsToRoster(rows){
+  if (!rows.some(r => r.some(x => String(x).trim() !== ''))) throw new Error('檔案裡沒有資料');
+  const head = rows[0].map(x => String(x).replace(/\s/g, ''));
+  const find = re => head.findIndex(h => re.test(h));
+  let iG = find(/^年級$/), iC = find(/^(班級|班別|班)$/), iS = find(/座號|座次|號碼/), iN = find(/^(學生)?姓名$|^學生$/), iT = find(/導師|老師/);
+  let body = rows.slice(1);
+  if (iS < 0 || iN < 0 || (iC < 0 && iG < 0)){ // 沒有標題：當作 班級、座號、姓名
+    iG = -1; iC = 0; iS = 1; iN = 2; iT = -1; body = rows;
+  }
+  const out = [], teachers = {}, bad = [];
+  body.forEach((r, k) => {
+    if (!r.some(x => String(x).trim() !== '')) return;
+    const cls = iG >= 0 ? normCls(r[iG], r[iC]) : normCls(r[iC]);
+    const seat = parseInt(String(r[iS]).replace(/\D/g, ''), 10);
+    const name = String(r[iN] == null ? '' : r[iN]).trim();
+    if (!cls || !(seat >= 1 && seat <= 60) || !name){ bad.push(k + (body === rows ? 1 : 2)); return; }
+    out.push(`${cls}\t${seat}\t${name}`);
+    if (iT >= 0 && String(r[iT] || '').trim()) teachers[cls] = String(r[iT]).trim();
+  });
+  const tLines = Object.keys(teachers).sort().map(c => `${c}\t導師\t${teachers[c]}`);
+  return { text: tLines.concat(out).join('\n'), count: out.length, classes: new Set(out.map(l => l.slice(0, 3))).size, teachers: tLines.length, bad };
+}
+$('xlsFile').onchange = () => {
+  const f = $('xlsFile').files[0], m = $('importMsg');
+  if (!f) return;
+  $('xlsName').textContent = f.name; m.className = 'msg ok'; m.textContent = '讀取中…';
+  if (typeof XLSX === 'undefined'){ m.className = 'msg'; m.textContent = 'Excel 讀取元件沒有載入，請重新整理頁面，或改用複製貼上。'; return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' });
+      const r = workbookToRoster(wb);
+      if (!r.count && !r.teachers) throw new Error('沒有讀到資料，請確認第一列是標題（班級、座號、姓名／班級、導師姓名）');
+      $('roster').value = r.text;
+      m.className = r.count || r.teachers ? 'msg ok' : 'msg';
+      m.textContent = `讀到 ${r.classes} 個班、${r.count} 位學生、${r.teachers} 位導師` + '。確認無誤後按「匯入名單」。' + (r.bad.length ? ` ${r.bad.slice(0, 8).join('、')}${r.bad.length > 8 ? '…' : ''} 資料不完整，已略過。` : '');
+    } catch (e) { m.className = 'msg'; m.textContent = '讀檔失敗：' + e.message; }
+    $('xlsFile').value = '';
+  };
+  rd.readAsArrayBuffer(f);
+};
+
+/* 下載名單範本：在瀏覽器直接產生 .xlsx；同時準備雲端備用連結 */
+$('btnTemplate').onclick = () => {
+  const m = $('importMsg');
+  try {
+    if (typeof XLSX === 'undefined') throw new Error('Excel 元件沒有載入');
+    const wb = XLSX.utils.book_new();
+    const mk = (heads, widths, notes, rows) => {
+      const aoa = [heads].concat(Array.from({ length: rows }, () => heads.map(() => '')));
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = widths.map(w => ({ wch: w }));
+      for (let r = 1; r <= rows; r++) heads.forEach((h, c) => { const a = XLSX.utils.encode_cell({ r, c }); ws[a] = { t: 's', v: '', z: '@' }; });
+      heads.forEach((h, c) => { const a = XLSX.utils.encode_cell({ r: 0, c }); ws[a].c = [{ a: '範本', t: notes[c] }]; ws[a].c.hidden = true; });
+      return ws;
+    };
+    XLSX.utils.book_append_sheet(wb, mk(['班級', '座號', '姓名'], [10, 8, 16], ['三碼數字：二年一班填 201，二年十二班填 212。也可以填「2年1班」。', '1–60 的數字', '學生姓名'], 300), '學生名單');
+    XLSX.utils.book_append_sheet(wb, mk(['班級', '導師姓名'], [10, 16], ['三碼數字：二年一班填 201', '導師帳號會自動設為 dcps＋班級，初始密碼和帳號相同'], 50), '導師名單');
+    XLSX.writeFile(wb, '乘法練習站_名單匯入範本.xlsx');
+    m.className = 'msg ok'; m.textContent = '已開始下載名單範本。';
+  } catch (e) {
+    m.className = 'msg'; m.textContent = '瀏覽器沒辦法直接下載，請改用下方的雲端連結。';
+  }
+  $('tplBox').hidden = false;
+  if (!$('tplLink').dataset.ready){
+    $('tplLink').textContent = '準備雲端連結中…';
+    call('getTemplateUrl', token).then(u => {
+      $('tplLink').href = u; $('tplLink').dataset.ready = '1';
+      $('tplLink').textContent = '按這裡從 Google 雲端下載範本';
+    }).catch(e => { $('tplLink').removeAttribute('href'); $('tplLink').textContent = '雲端連結建立失敗：' + e.message; });
+  }
+};
+
+$('btnAddTeacher').onclick = () => {
+  const m = $('tMsg');
+  const cls = normCls($('tCls').value.trim()), n = $('tName').value.trim(), acc = $('tAcc').value.trim(), pwd = $('tPwd').value;
+  m.className = 'msg';
+  if (!cls){ m.textContent = '班級請輸入三碼，例如二年一班是 201'; return; }
+  if (!n){ m.textContent = '請輸入教師姓名'; return; }
+  if (pwd && pwd.length < 6){ m.textContent = '密碼至少要 6 個字元'; return; }
+  $('btnAddTeacher').disabled = true;
+  call('saveTeacher', token, { cls, name: n, acc, pwd }).then(r => {
+    m.className = 'msg ok';
+    const pw = r.pwdChanged ? '密碼已設定為你輸入的密碼' : (r.created ? '初始密碼和帳號相同' : '密碼沒有變');
+    m.textContent = `${r.created ? '已新增' : '已更新'}：${clsName(r.cls)} ${r.name}，帳號 ${r.acc}，${pw}。`;
+    ['tCls', 'tName', 'tAcc', 'tPwd'].forEach(id => $(id).value = '');
+    return loadOverview();
+  }).catch(e => handleErr(e, m)).finally(() => { $('btnAddTeacher').disabled = false; });
+};
+
+function loadTeachers(){
+  return call('listTeachers', token).then(list => {
+    $('teaRows').innerHTML = list.length ? list.map(t => `<tr data-acc="${esc(t.acc)}">
+      <td style="font-family:var(--num)">${esc(t.acc)}${t.custom ? ' <span class="pill idle">自訂</span>' : ''}</td>
+      <td style="white-space:nowrap">${/^[1-6]\d{2}$/.test(t.cls) ? clsName(t.cls) : esc(t.cls)}</td>
+      <td>${esc(t.name) || '—'}</td>
+      <td>${t.pwdSet ? `<span class="pill ok">已設定</span>${t.updated ? `<br><small style="color:var(--muted)">${fmtTime(t.updated)}</small>` : ''}` : '<span class="pill warn">預設（同帳號）</span>'}</td>
+      <td class="acts" style="white-space:nowrap;text-align:right">
+        <button class="small" type="button" data-act="pwd">改密碼</button>
+        ${!t.custom && t.pwdSet ? '<button class="small" type="button" data-act="reset">恢復預設</button>' : ''}
+        ${t.custom ? '<button class="small danger" type="button" data-act="del">刪除</button>' : ''}
+      </td></tr>`).join('')
+      : '<tr><td colspan="5" class="spin">還沒有教師帳號。</td></tr>';
+    $('teaRows').querySelectorAll('button[data-act]').forEach(b => b.onclick = () => teacherAction(b));
+  }).catch(e => handleErr(e, $('tMsg')));
+}
+function armed(b, label){
+  if (b.dataset.armed === '1') return true;
+  const orig = b.textContent;
+  b.dataset.armed = '1'; b.textContent = label;
+  setTimeout(() => { b.dataset.armed = ''; b.textContent = orig; }, 3000);
+  return false;
+}
+function teacherAction(b){
+  const tr = b.closest('tr'), acc = tr.dataset.acc, cell = tr.querySelector('.acts'), m = $('tMsg');
+  if (b.dataset.act === 'pwd'){
+    cell.innerHTML = `<div class="pwdedit" style="justify-content:flex-end"><input type="text" maxlength="50" placeholder="新密碼（至少 6 字）" autocomplete="off" aria-label="新密碼">
+      <button class="small on" type="button" data-s="1">儲存</button><button class="small" type="button" data-c="1">取消</button></div>`;
+    const inp = cell.querySelector('input'); inp.focus();
+    cell.querySelector('[data-c]').onclick = loadTeachers;
+    const save = () => {
+      const p = inp.value;
+      if (p.length < 6){ m.className = 'msg'; m.textContent = '密碼至少要 6 個字元'; inp.focus(); return; }
+      cell.querySelector('[data-s]').disabled = true;
+      call('setTeacherPassword', token, acc, p).then(() => {
+        m.className = 'msg ok'; m.textContent = `已把 ${acc} 的密碼改成你輸入的新密碼，請轉告老師。`;
+        return loadOverview();
+      }).catch(e => { handleErr(e, m); loadTeachers(); });
+    };
+    cell.querySelector('[data-s]').onclick = save;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    return;
+  }
+  if (b.dataset.act === 'reset'){
+    if (!armed(b, '再按一次確定')) return;
+    b.disabled = true;
+    call('resetTeacherPassword', token, acc).then(() => {
+      m.className = 'msg ok'; m.textContent = `${acc} 的密碼已恢復成和帳號相同。`;
+      return loadOverview();
+    }).catch(e => { handleErr(e, m); b.disabled = false; });
+    return;
+  }
+  if (b.dataset.act === 'del'){
+    if (!armed(b, '再按一次刪除')) return;
+    b.disabled = true;
+    call('deleteTeacher', token, acc).then(() => {
+      m.className = 'msg ok'; m.textContent = `已刪除帳號 ${acc}。`;
+      return loadOverview();
+    }).catch(e => { handleErr(e, m); b.disabled = false; });
+  }
+}
+
+$('btnImport').onclick = () => {
+  const m = $('importMsg'), t = $('roster').value;
+  m.className = 'msg';
+  if (!t.trim()){ m.textContent = '請先貼上名單'; return; }
+  $('btnImport').disabled = true; m.className = 'msg ok'; m.textContent = '匯入中…';
+  call('importRoster', token, t).then(r => {
+    m.className = 'msg ok';
+    m.textContent = `已匯入 ${r.classes} 個班、${r.students} 位學生、${r.teachers} 位導師。` + (r.errors.length ? ` 第 ${r.errors.join('、')} 行格式不對，已略過。` : '');
+    $('roster').value = '';
+    return loadOverview().then(() => { if (!curCls && overview[0]){ $('clsSel').value = overview[0].cls; } loadReport($('clsSel').value); });
+  }).catch(e => handleErr(e, m)).finally(() => { $('btnImport').disabled = false; });
+};
+
+$('btnClean').onclick = () => {
+  $('btnClean').disabled = true;
+  call('adminCleanNow', token).then(n => { $('cleanMsg').textContent = `清除了 ${n} 筆過期紀錄`; loadOverview(); })
+    .catch(e => handleErr(e, $('importMsg'))).finally(() => { $('btnClean').disabled = false; });
+};
+
+/* ── 開始 ── */
+(function init(){
+  const t = sess.get('mt_tok'), u = sess.get('mt_user');
+  if (t && u){ try { token = t; user = JSON.parse(u); enterDash(); } catch (e) { token = user = null; } }
+})();
+</script>
+</body>
+</html>
