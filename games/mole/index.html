@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>乘法打地鼠</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<style>
+/* 單一畫面：上方木牌告訴你要打哪一種；草地上 3×3 個洞，地鼠舉著算式冒出來。 */
+:root{
+  --sky:#cdeefc; --grass1:#9bd56b; --grass2:#7cbf4f; --dirt:#7a5232; --hole:#3d2716;
+  --wood:#c98b4b; --wood-d:#8f5a2b; --ink:#2b2a1f; --muted:#5d6550; --card:#fffdf6; --line:#e3dcc6;
+  --mole:#8b6142; --mole-d:#6b4630; --nose:#f08a8a;
+  --accent:#ff8a3d; --good:#1f9d55; --bad:#d64545; --teal:#1f8a70;
+  --num:"Fredoka","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--body);color:var(--ink);background:linear-gradient(var(--sky) 0 22%,var(--grass1) 22% 100%);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+[hidden]{display:none!important}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+
+/* 頂部 */
+.hud{display:flex;align-items:center;gap:8px;padding:10px 16px 0;flex-wrap:wrap}
+.pill{background:var(--card);border-radius:999px;padding:4px 14px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.1);display:flex;gap:6px;align-items:baseline;white-space:nowrap}
+.pill b{font-family:var(--num);font-size:22px;font-variant-numeric:tabular-nums}
+.pill.ok b{color:var(--good)}
+.sp{flex:1}
+.iconbtn{background:var(--card);border:0;border-radius:999px;width:38px;height:38px;font-size:18px;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+.timebar{height:8px;margin:8px 16px 0;background:rgba(255,255,255,.6);border-radius:99px;overflow:hidden}
+.timebar i{display:block;height:100%;width:100%;background:var(--teal);transition:width .25s linear}
+.timebar i.low{background:var(--bad)}
+
+/* 木牌 */
+.sign{align-self:center;position:relative;margin-top:8px;text-align:center;z-index:2}
+.sign .board{background:linear-gradient(var(--wood),#b97a3d);border:3px solid var(--wood-d);border-radius:10px;padding:4px 22px 6px;box-shadow:0 4px 0 var(--wood-d);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.sign small{display:block;font-size:13px;font-weight:700;opacity:.9}
+.sign b{display:block;font-size:clamp(22px,6vw,30px);font-weight:900;letter-spacing:.06em}
+.sign b.wrongT{color:#ffe1e1}
+.sign .post{width:12px;height:16px;margin:0 auto;background:var(--wood-d)}
+.sign.flip .board{animation:flip .5s}
+@keyframes flip{50%{transform:rotateX(90deg)}}
+
+/* 草地與洞 */
+.field{flex:1;display:grid;place-items:center;padding:6px 12px 14px;min-height:0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,2.5vw,22px) clamp(10px,4vw,40px);width:min(720px,100%);height:100%;max-height:560px}
+.hole{position:relative;overflow:visible;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+.pit{position:absolute;left:8%;right:8%;bottom:4%;height:30%;max-height:46px;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,var(--hole) 0 55%,var(--dirt) 56% 100%);box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.clip{position:absolute;left:0;right:0;bottom:calc(4% + 15%);top:-40%;overflow:hidden;pointer-events:none}
+.mole{position:absolute;left:50%;bottom:0;width:min(78%,96px);aspect-ratio:1/1.05;transform:translate(-50%,105%);transition:transform .18s ease-out;pointer-events:auto;border:0;background:none;padding:0}
+.hole.up .mole{transform:translate(-50%,8%)}
+.mole .head{position:absolute;inset:0;border-radius:48% 48% 30% 30%;background:radial-gradient(circle at 35% 30%,#a57a58 0 20%,var(--mole) 21%);box-shadow:inset -6px -8px 0 var(--mole-d)}
+.mole .eye{position:absolute;top:30%;width:11%;aspect-ratio:1;border-radius:50%;background:#1b120b}
+.mole .eye.l{left:30%}.mole .eye.r{right:30%}
+.mole .snout{position:absolute;left:30%;right:30%;top:44%;height:24%;border-radius:50%;background:#e9c9a8}
+.mole .nose{position:absolute;left:50%;top:42%;width:16%;aspect-ratio:1.3;transform:translateX(-50%);border-radius:50%;background:var(--nose)}
+.mole .tooth{position:absolute;left:50%;top:64%;width:12%;height:12%;transform:translateX(-50%);background:#fff;border-radius:0 0 3px 3px;border:1px solid #d9d0c4}
+.hole.hit .mole .eye{height:4%;top:33%;border-radius:2px}
+.bubble{position:absolute;left:50%;bottom:calc(4% + 15% + min(78%,96px)*1.05*.92);transform:translate(-50%,10px) scale(.6);opacity:0;transition:all .16s;z-index:3;background:var(--card);border:3px solid var(--line);border-radius:14px;padding:2px 10px;font-family:var(--num);font-weight:700;font-size:clamp(17px,4.6vw,26px);white-space:nowrap;box-shadow:0 3px 0 rgba(0,0,0,.12);font-variant-numeric:tabular-nums;pointer-events:auto;cursor:pointer}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--card);border-bottom:0}
+.hole.up .bubble{transform:translate(-50%,0) scale(1);opacity:1}
+.hole.good .bubble{border-color:var(--good);background:#e2f7e9}
+.hole.badhit .bubble{border-color:var(--bad);background:#fde3e3}
+.mark{position:absolute;left:50%;bottom:45%;transform:translate(-50%,0);font-size:clamp(34px,9vw,52px);font-weight:900;z-index:4;pointer-events:none;animation:mk .7s forwards}
+.mark.g{color:var(--good)} .mark.b{color:var(--bad)}
+@keyframes mk{0%{transform:translate(-50%,10px) scale(.5);opacity:0}25%{transform:translate(-50%,-6px) scale(1.15);opacity:1}100%{transform:translate(-50%,-34px) scale(1);opacity:0}}
+.fix{position:absolute;left:50%;top:-12%;transform:translateX(-50%);background:var(--bad);color:#fff;font-family:var(--num);font-weight:700;font-size:16px;border-radius:10px;padding:1px 8px;white-space:nowrap;z-index:5;animation:fx 1.4s forwards;pointer-events:none}
+@keyframes fx{0%,70%{opacity:1}100%{opacity:0}}
+.pow{position:absolute;left:50%;bottom:40%;width:70%;aspect-ratio:1;transform:translate(-50%,0);z-index:2;pointer-events:none;background:radial-gradient(circle,#ffe066 0 18%,transparent 19%),conic-gradient(from 0deg,#ffd43b 0 6%,transparent 6% 12.5%,#ffd43b 12.5% 18.5%,transparent 18.5% 25%,#ffd43b 25% 31%,transparent 31% 37.5%,#ffd43b 37.5% 43.5%,transparent 43.5% 50%,#ffd43b 50% 56%,transparent 56% 62.5%,#ffd43b 62.5% 68.5%,transparent 68.5% 75%,#ffd43b 75% 81%,transparent 81% 87.5%,#ffd43b 87.5% 93.5%,transparent 93.5%);-webkit-mask:radial-gradient(circle,transparent 30%,#000 31% 50%,transparent 51%);mask:radial-gradient(circle,#000 0 50%,transparent 51%);animation:pw .35s forwards}
+@keyframes pw{from{transform:translate(-50%,0) scale(.4);opacity:1}to{transform:translate(-50%,0) scale(1.2);opacity:0}}
+
+/* 面板 */
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:rgba(124,191,79,.55);overflow:auto}
+.panel{width:min(520px,100%);background:var(--card);border-radius:24px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.panel h1{margin:0;font-size:30px;font-weight:900;text-align:center}
+.panel .sub{text-align:center;color:var(--muted);margin:4px 0 12px;font-size:15px}
+.label{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.08em;margin:14px 0 8px}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.chip{font-family:var(--num);font-size:20px;font-weight:600;border:2px solid var(--line);background:#f7f3e6;color:var(--ink);border-radius:12px;padding:6px 0}
+.chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.small{font-size:14px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mode{border:2px solid var(--line);border-radius:14px;padding:8px 4px;background:#f7f3e6;color:var(--ink);text-align:center}
+.mode b{display:block;font-size:16px}
+.mode small{color:var(--muted);font-size:12px}
+.mode[aria-pressed="true"]{border-color:var(--accent);background:#fff0e5}
+.go{width:100%;margin-top:18px;font-size:22px;font-weight:900;letter-spacing:.12em;padding:14px;border:0;border-radius:16px;background:var(--accent);color:#fff;box-shadow:0 5px 0 #c9631f}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #c9631f}
+.go.alt{background:var(--teal);box-shadow:0 5px 0 #146450}
+.msg{color:var(--bad);text-align:center;min-height:20px;font-size:14px;margin-top:6px}
+.how{font-size:14px;color:var(--muted);background:#f7f3e6;border-radius:12px;padding:8px 12px;margin-top:12px;line-height:1.6}
+.best{text-align:center;color:var(--muted);font-size:14px;margin-top:10px}
+.best b{font-family:var(--num);color:var(--teal);font-size:18px}
+.big{font-family:var(--num);font-size:64px;font-weight:700;color:var(--accent);text-align:center;line-height:1.1}
+.stars{text-align:center;font-size:40px;letter-spacing:6px;min-height:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:#f7f3e6;border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-family:var(--num);font-size:24px}
+.stat span{font-size:12px;color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.facts li{font-family:var(--num);background:#fde3e3;color:var(--bad);border-radius:10px;padding:2px 10px;font-size:16px}
+.facts li s{opacity:.6;margin-right:6px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns .go{margin-top:16px;font-size:18px;letter-spacing:.04em}
+@media (prefers-reduced-motion:reduce){.mole,.bubble{transition:none}.mark,.pow,.sign.flip .board{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <span class="pill">分數 <b id="score">0</b></span>
+    <span class="pill ok">✓ <b id="hits">0</b></span>
+    <span class="pill">時間 <b id="left">60</b></span>
+    <span class="sp"></span>
+    <button class="iconbtn" id="btnSound" type="button" aria-label="聲音開關">🔊</button>
+    <button class="iconbtn" id="btnPause" type="button" aria-label="暫停">⏸</button>
+  </div>
+  <div class="timebar"><i id="timeFill"></i></div>
+
+  <div class="sign" id="sign">
+    <div class="board"><small>要打的地鼠：</small><b id="target">算式正確的</b></div>
+    <div class="post"></div>
+  </div>
+
+  <div class="field"><div class="grid" id="grid"></div></div>
+
+  <!-- 開始 -->
+  <div class="overlay" id="startPanel">
+    <div class="panel">
+      <a href="../../" style="display:inline-block;margin:0 0 6px;font-size:14px;color:inherit;opacity:.75;text-decoration:none">← 回十十乘法練習站</a>
+      <h1>乘法打地鼠 🔨</h1>
+      <p class="sub">地鼠會舉著算式冒出來，只打算式正確的！</p>
+      <p class="label">要玩哪幾個乘數？</p>
+      <div class="chips" id="chips"></div>
+      <div class="quick">
+        <button class="small" type="button" data-set="1-10">全部</button>
+        <button class="small" type="button" data-set="2-5">2–5</button>
+        <button class="small" type="button" data-set="6-9">6–9</button>
+        <button class="small" type="button" data-set="">全不選</button>
+      </div>
+      <p class="label">速度</p>
+      <div class="modes">
+        <button class="mode" type="button" data-speed="slow" aria-pressed="false"><b>慢慢來</b><small>地鼠待比較久</small></button>
+        <button class="mode" type="button" data-speed="normal" aria-pressed="true"><b>普通</b><small>越玩越快</small></button>
+        <button class="mode" type="button" data-speed="fast" aria-pressed="false"><b>超快</b><small>手要很快</small></button>
+      </div>
+      <button class="go" id="btnStart" type="button">開始</button>
+      <p class="msg" id="startMsg"></p>
+      <div class="how">60 秒內，打對加 10 分；打到算錯的地鼠扣 5 分，會告訴你正確答案。看清楚再出手！</div>
+      <p class="best">最高分 <b id="bestShow">0</b></p>
+    </div>
+  </div>
+
+  <!-- 暫停 -->
+  <div class="overlay" id="pausePanel" hidden>
+    <div class="panel" style="text-align:center">
+      <h1>暫停中</h1>
+      <div class="btns">
+        <button class="go alt" id="btnQuit" type="button">結束</button>
+        <button class="go" id="btnResume" type="button">繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 結束 -->
+  <div class="overlay" id="endPanel" hidden>
+    <div class="panel">
+      <h1 id="endTitle">時間到！</h1>
+      <div class="stars" id="stars"></div>
+      <div class="big" id="endScore">0</div>
+      <p class="best" id="endBest" style="margin-top:0"></p>
+      <div class="stats" id="endStats"></div>
+      <div id="reviewBox">
+        <p class="label">打錯的算式，正確是這樣</p>
+        <ul class="facts" id="reviewList"></ul>
+      </div>
+      <div class="btns">
+        <button class="go alt" id="btnMenu" type="button">換設定</button>
+        <button class="go" id="btnAgain" type="button">再玩一次</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  const GAME_SEC = 60, SWITCH_SEC = 15, HOLES = 9;
+
+  let selected = new Set(store.get('wm_tables', [2,3,4,5,6,7,8,9]));
+  const mode = 'right';   // 只有「打算式正確的地鼠」
+  let speedSet = store.get('wm_speed', 'normal');
+  let soundOn = store.get('wm_sound', true);
+  const bestKey = () => 'wm_best_' + speedSet;
+
+  /* ── 設定 ── */
+  function drawChips(){
+    $('chips').innerHTML = '';
+    for (let n = 1; n <= 10; n++){
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = n;
+      b.setAttribute('aria-pressed', selected.has(n));
+      b.onclick = () => { selected.has(n) ? selected.delete(n) : selected.add(n); drawChips(); };
+      $('chips').appendChild(b);
+    }
+  }
+  document.querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
+    const v = b.dataset.set; selected = new Set();
+    if (v){ const [a, z] = v.split('-').map(Number); for (let i = a; i <= z; i++) selected.add(i); }
+    drawChips();
+  });
+  function drawModes(){
+    document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', b.dataset.speed === speedSet));
+    $('bestShow').textContent = store.get(bestKey(), 0);
+  }
+  document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => { speedSet = b.dataset.speed; drawModes(); });
+  const setSoundIcon = () => { $('btnSound').textContent = soundOn ? '🔊' : '🔇'; };
+  setSoundIcon();
+  $('btnSound').onclick = () => { soundOn = !soundOn; store.set('wm_sound', soundOn); setSoundIcon(); };
+
+  /* ── 聲音 ── */
+  let actx = null;
+  function beep(freqs, dur, type, vol){
+    if (!soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      let t = actx.currentTime;
+      freqs.forEach(f => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(vol || .18, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+        o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+        t += dur * .6;
+      });
+    } catch (e) {}
+  }
+  const sndBonk = () => beep([180, 520, 880], .08, 'triangle', .22);
+  const sndWrong = () => beep([240, 150], .16, 'square', .15);
+  const sndEnd = () => beep([523, 659, 784, 1046], .14, 'triangle');
+  const sndSwitch = () => beep([880, 660], .1, 'sine');
+
+  /* ── 洞 ── */
+  const holes = [];
+  for (let i = 0; i < HOLES; i++){
+    const h = document.createElement('div');
+    h.className = 'hole';
+    h.innerHTML = '<div class="pit"></div><div class="clip"><button class="mole" type="button" tabindex="-1" aria-hidden="true"><span class="head"></span><span class="eye l"></span><span class="eye r"></span><span class="snout"></span><span class="nose"></span><span class="tooth"></span></button></div><div class="bubble" role="button" tabindex="-1"></div>';
+    const slot = { el: h, busy: false, fact: null, timer: 0, done: false };
+    const tap = e => { e.preventDefault(); whack(slot); };
+    h.querySelector('.mole').addEventListener('pointerdown', tap);
+    h.querySelector('.bubble').addEventListener('pointerdown', tap);
+    $('grid').appendChild(h); holes.push(slot);
+  }
+
+  /* ── 出題：一半算式正確，一半算錯 ── */
+  function wrongAnswer(a, b){
+    const ans = a * b;
+    const c = [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10];
+    const rev = Number(String(ans).split('').reverse().join('')); if (ans > 10 && rev !== ans) c.push(rev);
+    const ok = c.filter(x => x > 0 && x !== ans && x <= 110);
+    return ok[Math.floor(Math.random() * ok.length)];
+  }
+  function makeFact(wantTarget){
+    const t = [...selected];
+    const a = t[Math.floor(Math.random() * t.length)], b = 1 + Math.floor(Math.random() * 10);
+    const [x, y] = Math.random() < .5 ? [a, b] : [b, a];
+    // 要不要當「該打的」：依照現在木牌要打正確的或錯誤的
+    const correct = wantTarget ? (targetType === 'right') : (targetType !== 'right');
+    return { a: x, b: y, shown: correct ? x * y : wrongAnswer(x, y), correct };
+  }
+
+  /* ── 狀態 ── */
+  let running = false, paused = false, score = 0, hits = 0, misses = 0, escaped = 0, timeLeft = GAME_SEC;
+  let targetType = 'right', review = [], spawnTimer = 0, tick = 0, sinceSwitch = 0, quitEarly = false, recent = [];
+
+  function stayMs(){
+    const base = { slow: 2600, normal: 2000, fast: 1400 }[speedSet];
+    const prog = 1 - timeLeft / GAME_SEC;               // 0 → 1
+    return speedSet === 'slow' ? base : Math.max(base * .65, base * (1 - prog * .35));
+  }
+  function gapMs(){
+    const base = { slow: 950, normal: 700, fast: 500 }[speedSet];
+    return base * (0.7 + Math.random() * .6);
+  }
+  function maxUp(){ return speedSet === 'slow' ? 2 : timeLeft < 30 ? 4 : 3; }
+
+  function setTarget(t, animate){
+    targetType = t;
+    const el = $('target');
+    el.textContent = t === 'right' ? '算式正確的' : '算式錯誤的';
+    el.classList.toggle('wrongT', t === 'wrong');
+    if (animate){ $('sign').classList.remove('flip'); void $('sign').offsetWidth; $('sign').classList.add('flip'); sndSwitch(); }
+  }
+
+  function spawn(){
+    if (!running || paused) return;
+    const up = holes.filter(h => h.busy).length;
+    const free = holes.filter(h => !h.busy && !recent.includes(h));
+    if (up < maxUp() && free.length){
+      const slot = free[Math.floor(Math.random() * free.length)];
+      // 保證畫面上常常有「該打的」：沒有的話這一隻一定是
+      const targetsUp = holes.some(h => h.busy && h.fact.correct === (targetType === 'right'));
+      const f = makeFact(!targetsUp || Math.random() < .5);
+      popUp(slot, f);
+    }
+    spawnTimer = setTimeout(spawn, gapMs());
+  }
+  function popUp(slot, f){
+    slot.busy = true; slot.done = false; slot.fact = f;
+    slot.el.classList.remove('good', 'badhit', 'hit');
+    slot.el.querySelector('.bubble').textContent = `${f.a}×${f.b}=${f.shown}`;
+    slot.el.querySelector('.bubble').setAttribute('aria-label', `${f.a} 乘 ${f.b} 等於 ${f.shown}`);
+    slot.el.classList.add('up');
+    slot.left = stayMs();
+    slot.timer = setTimeout(() => goDown(slot, true), slot.left);
+    slot.shownAt = performance.now();
+  }
+  function goDown(slot, timeout){
+    clearTimeout(slot.timer);
+    if (!slot.busy) return;
+    if (timeout && !slot.done && slot.fact.correct === (targetType === 'right')) escaped++;
+    slot.el.classList.remove('up');
+    setTimeout(() => {
+      slot.busy = false; slot.el.classList.remove('good', 'badhit', 'hit');
+      recent.push(slot); if (recent.length > 2) recent.shift();
+    }, 200);
+  }
+  function mark(slot, ok){
+    const m = document.createElement('div'); m.className = 'mark ' + (ok ? 'g' : 'b'); m.textContent = ok ? '✓' : '✗';
+    slot.el.appendChild(m); setTimeout(() => m.remove(), 700);
+    if (ok){ const p = document.createElement('div'); p.className = 'pow'; slot.el.appendChild(p); setTimeout(() => p.remove(), 360); }
+  }
+  function whack(slot){
+    if (!running || paused || !slot.busy || slot.done) return;
+    slot.done = true;
+    const f = slot.fact, isTarget = f.correct === (targetType === 'right');
+    slot.el.classList.add('hit');
+    if (isTarget){
+      score += 10; hits++;
+      slot.el.classList.add('good'); mark(slot, true); sndBonk();
+    } else {
+      score = Math.max(0, score - 5); misses++;
+      slot.el.classList.add('badhit'); mark(slot, false); sndWrong();
+      const fix = document.createElement('div'); fix.className = 'fix';
+      fix.textContent = f.correct ? '這題是對的喔' : `${f.a}×${f.b}=${f.a * f.b}`;
+      slot.el.appendChild(fix); setTimeout(() => fix.remove(), 1400);
+      const key = `${f.a}×${f.b}`;
+      if (!review.some(r => r.key === key)) review.push({ key, a: f.a, b: f.b, shown: f.shown, correct: f.correct });
+    }
+    hud();
+    clearTimeout(slot.timer);
+    slot.timer = setTimeout(() => goDown(slot, false), isTarget ? 380 : 900);
+  }
+  function hud(){
+    $('score').textContent = score; $('hits').textContent = hits;
+    $('left').textContent = Math.ceil(timeLeft);
+    $('timeFill').style.width = (timeLeft / GAME_SEC * 100) + '%';
+    $('timeFill').classList.toggle('low', timeLeft <= 10);
+  }
+
+  /* ── 流程 ── */
+  function start(){
+    if (!selected.size){ $('startMsg').textContent = '請至少選一個乘數'; return; }
+    $('startMsg').textContent = '';
+    store.set('wm_tables', [...selected]); store.set('wm_speed', speedSet);
+    score = hits = misses = escaped = 0; timeLeft = GAME_SEC; review = []; sinceSwitch = 0; recent = []; quitEarly = false;
+    holes.forEach(h => { clearTimeout(h.timer); h.busy = false; h.el.classList.remove('up', 'good', 'badhit', 'hit'); });
+    setTarget('right', false);
+    ['startPanel', 'endPanel', 'pausePanel'].forEach(id => $(id).hidden = true);
+    running = true; paused = false;
+    beep([523], .01);
+    hud();
+    clearTimeout(spawnTimer); spawnTimer = setTimeout(spawn, 400);
+    clearInterval(tick);
+    tick = setInterval(() => {
+      if (!running || paused) return;
+      timeLeft -= .25; sinceSwitch += .25;
+      hud();
+      if (timeLeft <= 0) finish();
+    }, 250);
+  }
+  function setPause(p){
+    if (!running) return;
+    paused = p; $('pausePanel').hidden = !p;
+    if (p){
+      clearTimeout(spawnTimer);
+      holes.forEach(h => { if (h.busy){ clearTimeout(h.timer); h.left = Math.max(400, h.left - (performance.now() - h.shownAt)); } });
+    } else {
+      holes.forEach(h => { if (h.busy && !h.done){ h.shownAt = performance.now(); h.timer = setTimeout(() => goDown(h, true), h.left); } });
+      spawnTimer = setTimeout(spawn, 300);
+    }
+  }
+  function finish(){
+    if (!running) return;
+    running = false; clearInterval(tick); clearTimeout(spawnTimer);
+    holes.forEach(h => { clearTimeout(h.timer); h.busy = false; h.el.classList.remove('up'); });
+    sndEnd();
+    const total = hits + misses, rate = total ? hits / total : 0;
+    const best = store.get(bestKey(), 0), isBest = score > best;
+    if (isBest) store.set(bestKey(), score);
+    $('endTitle').textContent = quitEarly ? '遊戲結束！' : '時間到！';
+    $('stars').textContent = hits >= 15 && rate >= .9 ? '⭐⭐⭐' : hits >= 8 && rate >= .75 ? '⭐⭐' : hits > 0 ? '⭐' : '';
+    $('endScore').textContent = score + ' 分';
+    $('endBest').innerHTML = isBest && score > 0 ? '🎉 新紀錄！' : `最高分 <b>${Math.max(best, score)}</b>`;
+    $('endStats').innerHTML = [[hits, '打對'], [misses, '打錯'], [escaped, '漏掉']]
+      .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
+    $('reviewBox').hidden = !review.length;
+    $('reviewList').innerHTML = review.map(r => r.correct
+      ? `<li>${r.a} × ${r.b} = ${r.a * r.b}（這題是對的）</li>`
+      : `<li><s>${r.a}×${r.b}=${r.shown}</s>${r.a} × ${r.b} = ${r.a * r.b}</li>`).join('');
+    $('endPanel').hidden = false;
+  }
+  $('btnStart').onclick = start;
+  $('btnAgain').onclick = start;
+  $('btnMenu').onclick = () => { $('endPanel').hidden = true; $('startPanel').hidden = false; drawModes(); };
+  $('btnPause').onclick = () => setPause(!paused);
+  $('btnResume').onclick = () => setPause(false);
+  $('btnQuit').onclick = () => { $('pausePanel').hidden = true; paused = false; quitEarly = true; finish(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && running && !paused) setPause(true); });
+  document.addEventListener('keydown', e => {
+    if (!running) return;
+    if (e.key === 'Escape') setPause(!paused);
+    const n = parseInt(e.key, 10);   // 數字鍵 1–9 對應 3×3 的洞
+    if (!paused && n >= 1 && n <= 9) whack(holes[n - 1]);
+  });
+
+  drawChips(); drawModes(); hud();
+})();
+</script>
+</body>
+</html>
