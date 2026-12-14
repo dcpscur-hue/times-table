@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>十十乘法練習站</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+.nav4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.nav4 a{display:flex;flex-direction:column;justify-content:center;gap:2px;text-decoration:none;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px 16px;min-width:0}
+.nav4 a b{font-size:20px;font-weight:900;line-height:1.3}
+.nav4 a span{font-size:13px;color:var(--muted);line-height:1.4}
+.nav4 a.primary{border-color:var(--accent);background:var(--accent-soft)}
+.nav4 a.ch{border-color:var(--teal)}
+.nav4 a.sub b{font-size:16px}
+.nav4 a:hover{border-color:var(--teal)}
+.games{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px}
+.games .game{flex:1 1 220px;display:flex;flex-direction:column;gap:2px;text-decoration:none;border-radius:16px;padding:10px 16px;min-width:0;border:2px solid transparent}
+.games .game b{font-size:18px;font-weight:900}
+.games .game span{font-size:13px;line-height:1.4;opacity:.85}
+.games .g2{background:#1c1f4a;color:#f2f1ff;box-shadow:0 4px 0 #0e1030}
+.games .g3{background:#8fd3ff;color:#0f3550;box-shadow:0 4px 0 #4fa8dc}
+.games .g4{background:#9bd56b;color:#1f3312;box-shadow:0 4px 0 #6aa83f}
+.games .ghead{flex:0 0 auto;justify-content:center;background:var(--accent);color:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000);cursor:default}
+.games .ghead b{font-size:22px;letter-spacing:.06em}
+.games .ghead span{opacity:.95}
+.games a.game:hover{border-color:var(--accent)}
+.games a.game:active{transform:translateY(3px)}
+@media (max-width:640px){.games .ghead{flex-basis:100%;text-align:center;align-items:center}}
+.tt-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tt-bar .chip{width:44px;font-size:17px;padding:4px 0}
+.tt-bar .chip.all{width:auto;padding:4px 14px;font-family:var(--body);font-size:15px;font-weight:700}
+.tt-bar .sp{flex:1}
+.tt-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.tt{background:var(--key);border-radius:14px;padding:10px 12px;min-width:0}
+.tt h3{margin:0 0 4px;font-size:15px;font-weight:900;color:var(--teal);display:flex;justify-content:space-between;align-items:baseline}
+.tt h3 button{font:inherit;font-size:12px;font-weight:500;color:var(--muted);background:none;border:0;cursor:pointer;padding:0}
+.tt ol{list-style:none;margin:0;padding:0;font-family:var(--num);font-variant-numeric:tabular-nums;font-size:17px;line-height:1.75}
+.tt li{display:grid;grid-template-columns:1.2em 1em 1.6em 1em 2em;justify-content:start;column-gap:2px;white-space:nowrap}
+.tt li .a{display:inline-block;align-self:center;line-height:1.35;min-width:2em;text-align:right;color:var(--accent);font-weight:700;border-radius:6px;cursor:default}
+.tt li span{text-align:center}
+.tt li span:first-child{text-align:right}
+.hide-ans .tt li .a{color:transparent;background:var(--line);cursor:pointer}
+.hide-ans .tt li .a.show{color:var(--accent);background:transparent}
+.tt-grid.one{grid-template-columns:minmax(0,1fr);max-width:420px;margin-left:auto;margin-right:auto}
+.tt-grid.one .tt{padding:16px 24px}
+.tt-grid.one .tt h3{font-size:22px}
+.tt-grid.one .tt ol{font-size:34px;line-height:1.6}
+.tip{font-size:13px;color:var(--muted);margin:10px 0 0}
+@media (max-width:900px){.tt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.nav4{gap:8px}.nav4 a{padding:10px 12px}.tt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nav4 a span{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap wide">
+  <header class="top"><h1>十十乘法練習站 <span>×</span></h1></header>
+
+  <nav class="nav4">
+    <a class="primary" href="student.html?mode=practice"><b>練習站</b><span>每次 20 題，答錯會告訴你答案</span></a>
+    <a class="ch" href="student.html?mode=challenge"><b>挑戰站</b><span>20～50 題，看要花多少時間</span></a>
+    <a href="teacher.html"><b>導師登入</b><span>全班練習情形、錯題統計</span></a>
+  </nav>
+
+  <section class="games">
+    <div class="game ghead" aria-hidden="true"><b>🎮 小遊戲</b><span>不用登入，點了就能玩</span></div>
+    <a class="game g2" href="https://cona0815.github.io/wbc2026/galactic.html" target="_blank" rel="noopener">
+      <b>星際乘法戰</b><span>答對乘法，發射砲彈打敗敵人</span>
+    </a>
+    <a class="game g3" href="games/balloon/">
+      <b>乘法氣球大挑戰</b><span>點寫著正確答案的氣球</span>
+    </a>
+    <a class="game g4" href="games/mole/">
+      <b>乘法打地鼠</b><span>打中舉著正確算式的地鼠</span>
+    </a>
+  </section>
+
+  <section class="card" id="ttCard">
+    <div class="tt-bar">
+      <p class="label" style="margin:0 6px 0 0">十十乘法表</p>
+      <button class="chip all" type="button" id="tAll" aria-pressed="true">全部</button>
+      <span id="tChips" style="display:contents"></span>
+      <span class="sp"></span>
+      <button class="small" type="button" id="btnHide">遮住答案</button>
+    </div>
+    <div class="tt-grid" id="ttGrid"></div>
+    <p class="tip" id="tip">按上面的數字可以放大看單一個乘法表。背熟了，就按「遮住答案」考考自己。</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  var grid = document.getElementById('ttGrid'), card = document.getElementById('ttCard');
+  var chips = document.getElementById('tChips'), all = document.getElementById('tAll');
+  var hideBtn = document.getElementById('btnHide'), tip = document.getElementById('tip');
+  var cur = 0, hidden = false;
+
+  function table(n){
+    var h = '<div class="tt"><h3><span>' + n + ' 的乘法</span><button type="button" data-redo="' + n + '" hidden>重新遮住</button></h3><ol>';
+    for (var b = 1; b <= 10; b++){
+      h += '<li><span>' + n + '</span><span>×</span><span>' + b + '</span><span>=</span><span class="a" tabindex="-1">' + (n * b) + '</span></li>';
+    }
+    return h + '</ol></div>';
+  }
+  function draw(){
+    var h = '';
+    if (cur) h = table(cur);
+    else for (var n = 1; n <= 10; n++) h += table(n);
+    grid.innerHTML = h;
+    grid.classList.toggle('one', !!cur);
+    all.setAttribute('aria-pressed', cur === 0);
+    for (var i = 1; i <= 10; i++) document.getElementById('tc' + i).setAttribute('aria-pressed', cur === i);
+    syncRedo();
+  }
+  for (var n = 1; n <= 10; n++){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.id = 'tc' + n; b.textContent = n;
+    b.onclick = (function(k){ return function(){ cur = k; draw(); }; })(n);
+    chips.appendChild(b);
+  }
+  all.onclick = function(){ cur = 0; draw(); };
+
+  function syncRedo(){
+    var btns = grid.querySelectorAll('[data-redo]');
+    for (var i = 0; i < btns.length; i++) btns[i].hidden = !hidden;
+  }
+  hideBtn.onclick = function(){
+    hidden = !hidden;
+    card.classList.toggle('hide-ans', hidden);
+    hideBtn.textContent = hidden ? '顯示答案' : '遮住答案';
+    hideBtn.classList.toggle('on', hidden);
+    var shown = grid.querySelectorAll('.a.show');
+    for (var i = 0; i < shown.length; i++) shown[i].classList.remove('show');
+    tip.textContent = hidden
+      ? '先在心裡說出答案，再點灰色格子看看對不對。'
+      : '按上面的數字可以放大看單一個乘法表。背熟了，就按「遮住答案」考考自己。';
+    syncRedo();
+  };
+  grid.addEventListener('click', function(e){
+    var t = e.target;
+    if (t.dataset && t.dataset.redo){
+      var as = t.closest('.tt').querySelectorAll('.a');
+      for (var i = 0; i < as.length; i++) as[i].classList.remove('show');
+      return;
+    }
+    if (hidden && t.classList.contains('a')) t.classList.toggle('show');
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
